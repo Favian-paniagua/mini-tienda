@@ -4,6 +4,7 @@
 # Para sacar una versión nueva:
 #   1. Cambia "version" en package.json (ej. 1.0.1)
 #   2. git commit -am "Versión 1.0.1" && git tag v1.0.1 && git push && git push --tags
+#      (o sube el cambio y ejecuta este flujo a mano desde la pestaña Actions: crea la etiqueta solo)
 name: Instalador de Windows
 
 on:
@@ -24,6 +25,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Si se ejecutó a mano (sin etiqueta), crea la etiqueta vX.Y.Z de package.json para la publicación
+      - name: Etiqueta de la versión
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
+            git tag "$V" && git push origin "$V"
+          fi
       - run: npm run publicar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
