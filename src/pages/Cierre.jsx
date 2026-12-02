@@ -9,6 +9,7 @@ import { BILLETES, MONEDAS, efectivoEsperado, pagadoEnCompras, totalConteo, dife
 import { METODOS } from "../lib/estadisticas";
 import { useAvisos } from "../components/Avisos";
 import { imprimirCierre } from "../lib/recibo";
+import { respaldoDiario } from "../lib/respaldo";
 import { leerConfig } from "../lib/config";
 import { EsqueletoTurno, Sk } from "../components/Esqueletos";
 import { ArrowDown, ArrowUp, ChevronLeft, CircleCheck, Coins, FileDown, FileSpreadsheet, LockKeyhole, Pencil, Printer, Wallet } from "lucide-react";
@@ -170,6 +171,7 @@ export default function Cierre() {
         total: r.total, costo: r.costo, ganancia: r.ganancia, ventas: r.ventas, unidades: r.unidades, porMetodo: r.porMetodo,
         comprasCaja, efectivoEsperado: esperado, ...arqueo,
       });
+      respaldoDiario();      // programa instalado: copia de los datos al cerrar la caja
       if (leerConfig().imprimirCierre) {
         imprimirCierre(cierre, ventas).catch((e) => avisar("La caja se cerró, pero no se pudo imprimir el ticket: " + e.message, 4500));
       }

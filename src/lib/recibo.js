@@ -1,4 +1,5 @@
 import { METODOS } from "./estadisticas";
+import { escritorio } from "./escritorio";
 import { textoCantidad } from "./unidades";
 import { productosVendidos } from "./reporteCierre";
 import { leerConfig } from "./config";
@@ -6,7 +7,8 @@ import { leerConfig } from "./config";
 /**
  * Recibos para impresora térmica (rollo de 80 mm o 58 mm).
  * Se imprimen con la impresora predeterminada de Windows/macOS/Linux a través del navegador.
- * Para imprimir sin que aparezca el cuadro de diálogo, abre Chrome con --kiosk-printing (ver README).
+ * En el programa de escritorio el recibo sale directo en la impresora elegida en Configuración.
+ * En el navegador, para imprimir sin el cuadro de diálogo, abre Chrome con --kiosk-printing (ver README).
  */
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -119,10 +121,19 @@ ${productos ? `<hr><div class="c neg">PRODUCTOS VENDIDOS</div>${productos}` : ""
 }
 
 /**
- * Imprime un documento HTML con un iframe oculto (no abre ventanas nuevas).
+ * Imprime un documento HTML.
+ * - Programa de escritorio: directo en la impresora de recibos, sin cuadro de diálogo.
+ * - Navegador: con un iframe oculto (no abre ventanas nuevas).
  * Devuelve una promesa que se resuelve cuando se envió a imprimir.
  */
-export function imprimirHtml(html) {
+export async function imprimirHtml(html, c = leerConfig()) {
+  if (escritorio) {
+    const previo = document.activeElement;
+    const r = await escritorio.imprimir(html, { impresora: c.impresora, ancho: c.papel });
+    if (previo?.isConnected) previo.focus();
+    if (!r?.ok) throw new Error(r?.error || "No se pudo imprimir");
+    return;
+  }
   return new Promise((resolve, reject) => {
     const f = document.createElement("iframe");
     f.setAttribute("aria-hidden", "true");

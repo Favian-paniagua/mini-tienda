@@ -468,3 +468,14 @@ nav.bottom .globo{position:absolute;top:-4px;left:calc(50% + 6px)}
 .resumen-compras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .resumen-compras > div{display:flex;flex-direction:column;background:var(--surface-2);border-radius:12px;padding:10px 12px;min-width:0}
 .resumen-compras b{font-size:18px;font-weight:750}
+
+/* Programa de escritorio */
+.aviso-actualizacion{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 16px 0;padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-weight:600}
+.aviso-actualizacion span{flex:1}
+.aviso-actualizacion .btn{min-height:36px;padding:6px 14px}
+.acciones-respaldo{display:flex;flex-wrap:wrap;gap:8px}
+.acciones-respaldo .btn{min-height:40px}
+.importar-res{max-height:220px;overflow:auto;margin:8px 0 0;padding-left:18px;font-size:13.5px}
+.inicio-vacio{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:14px;text-align:left}
+.inicio-vacio .opcion{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.inicio-vacio .opcion b{font-size:15px}

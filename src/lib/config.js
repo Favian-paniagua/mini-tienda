@@ -15,6 +15,7 @@ export const CONFIG_INICIAL = {
   papel: "80",            // ancho del rollo: "80" o "58" (mm)
   imprimirAuto: true,     // imprimir el recibo al confirmar cada venta
   imprimirCierre: true,   // imprimir el ticket del cierre de caja
+  impresora: "",          // programa de escritorio: impresora de recibos ("" = la predeterminada de Windows)
 };
 
 let actual = leer();

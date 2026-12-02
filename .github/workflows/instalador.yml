@@ -1,0 +1,29 @@
+# Arma el instalador de Windows (Mi-Tienda-Instalador-X.Y.Z.exe) y lo publica en GitHub Releases.
+# Los programas ya instalados buscan ahí las versiones nuevas y se actualizan solos.
+#
+# Para sacar una versión nueva:
+#   1. Cambia "version" en package.json (ej. 1.0.1)
+#   2. git commit -am "Versión 1.0.1" && git tag v1.0.1 && git push && git push --tags
+name: Instalador de Windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

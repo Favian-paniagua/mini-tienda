@@ -4,6 +4,8 @@ import { db } from "../db/database";
 import { dinero } from "../lib/formato";
 import { pitido } from "../lib/sonido";
 import { textoStock } from "../lib/unidades";
+import { escritorio } from "../lib/escritorio";
+import { SelectorImpresora, TarjetaRespaldos } from "../components/Escritorio";
 import { useConfig, guardarConfig } from "../lib/config";
 import { htmlRecibo, imprimirHtml, VENTA_EJEMPLO } from "../lib/recibo";
 import { useAvisos } from "../components/Avisos";
@@ -88,7 +90,7 @@ export default function Configuracion() {
   const opcion = (k, v) => { guardarConfig({ [k]: v }); setF((x) => ({ ...x, [k]: v })); };
 
   async function prueba() {
-    try { await imprimirHtml(htmlRecibo({ ...VENTA_EJEMPLO, ts: Date.now() }, config)); }
+    try { await imprimirHtml(htmlRecibo({ ...VENTA_EJEMPLO, ts: Date.now() }, config), config); }
     catch (e) { avisar("No se pudo imprimir: " + e.message, 4000); }
   }
 
@@ -113,7 +115,8 @@ export default function Configuracion() {
 
           <div className="card pad">
             <h2>Impresora de recibos</h2>
-            <label className="l">Ancho del rollo de papel</label>
+            <SelectorImpresora config={config} />
+            <label className="l mt">Ancho del rollo de papel</label>
             <div className="seg seg2" style={{ maxWidth: 360 }}>
               <button className={config.papel === "80" ? "on" : ""} onClick={() => opcion("papel", "80")}>80 mm</button>
               <button className={config.papel === "58" ? "on" : ""} onClick={() => opcion("papel", "58")}>58 mm</button>
@@ -128,6 +131,7 @@ export default function Configuracion() {
             </label>
             <button className="btn mt2" onClick={prueba}><Printer size={18} /> Imprimir recibo de prueba</button>
 
+            {!escritorio && <>
             <h2 className="mt2" style={{ marginBottom: 4 }}>Imprimir sin el cuadro de diálogo</h2>
             <p className="sub" style={{ margin: 0 }}>
               Normalmente el navegador muestra una ventana para elegir la impresora cada vez. Para que el recibo salga directo:
@@ -138,7 +142,9 @@ export default function Configuracion() {
               <li>Crea un acceso directo de Google Chrome y agrégale al final del destino: <code className="c">--kiosk-printing</code></li>
               <li>Abre la caja siempre desde ese acceso directo.</li>
             </ol>
+            </>}
           </div>
+          <TarjetaRespaldos />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>

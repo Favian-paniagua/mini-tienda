@@ -11,6 +11,9 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "./db/database";
 import { lotesDe, estadoVence } from "./lib/vencimientos";
 import { cargarDatosIniciales } from "./db/datosIniciales";
+import { escritorio } from "./lib/escritorio";
+import { respaldoDiario } from "./lib/respaldo";
+import { AvisoActualizacion } from "./components/Escritorio";
 import { useConfig } from "./lib/config";
 import { ReceiptText, Package, ChartColumn, LockKeyhole, Store, Settings, Truck, CalendarClock } from "lucide-react";
 import { EsqueletoDashboard } from "./components/Esqueletos";
@@ -66,6 +69,7 @@ function Layout() {
           </div>
         </div>
       </header>
+      <AvisoActualizacion />
       <main>
         <Routes>
           <Route path="/caja" element={<Caja carrito={carrito} setCarrito={setCarrito} />} />
@@ -89,7 +93,18 @@ function Layout() {
 export default function App() {
   // La primera vez se carga el inventario de la tienda con su historial
   const [listo, setListo] = useState(false);
-  useEffect(() => { cargarDatosIniciales().catch(() => {}).finally(() => setListo(true)); }, []);
+  useEffect(() => {
+    // En la computadora de la tienda (programa instalado) se empieza vacío; en la versión web se muestran datos de ejemplo
+    const inicio = escritorio ? Promise.resolve() : cargarDatosIniciales();
+    inicio.catch(() => {}).finally(() => setListo(true));
+  }, []);
+  // Programa instalado: respaldo del día al abrir y cada 2 horas
+  useEffect(() => {
+    if (!escritorio) return;
+    const t0 = setTimeout(respaldoDiario, 5000);
+    const t = setInterval(respaldoDiario, 2 * 60 * 60 * 1000);
+    return () => { clearTimeout(t0); clearInterval(t); };
+  }, []);
   if (!listo) return null;
   return (
     <AvisosProvider>

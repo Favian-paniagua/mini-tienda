@@ -5,7 +5,15 @@ import { CATEGORIAS, OTROS, categoriaDe } from "../lib/categorias";
 import { dinero } from "../lib/formato";
 import { useAvisos } from "../components/Avisos";
 import ProductoForm from "../components/ProductoForm";
-import { CalendarClock, Package, PackagePlus, TriangleAlert } from "lucide-react";
+import { CalendarClock, FileDown, FileSpreadsheet, Package, PackagePlus, TriangleAlert } from "lucide-react";
+import Modal from "../components/Modal";
+import { plantillaExcel, importarExcel } from "../lib/importarExcel";
+
+function descargar(nombre, blob) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement("a"), { href: url, download: nombre }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
 import { stockBajo, textoStock, sufijoPrecio, tieneSuelto } from "../lib/unidades";
 import { estadoVence, proximoVence, textoDias } from "../lib/vencimientos";
 import { EsqueletoFilasProductos, Sk } from "../components/Esqueletos";
@@ -21,7 +29,22 @@ export default function Productos() {
   const [categoria, setCategoria] = useState("todas");
   const [filtro, setFiltro] = useState("todos");     // "todos" | "bajo" | "vence"
   const [editando, setEditando] = useState(null);   // {} = nuevo, {id…} = editar
+  const [importando, setImportando] = useState(false);
+  const [resultado, setResultado] = useState(null);  // resultado de la carga desde Excel
   const busca = useRef(null);
+  const archivoExcel = useRef(null);
+
+  const plantilla = async () => descargar("plantilla-productos-mi-tienda.xlsx", await plantillaExcel());
+  const elegirExcel = () => archivoExcel.current?.click();
+  async function cargarExcel(e) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setImportando(true);
+    try { setResultado(await importarExcel(f)); }
+    catch (err) { avisar("No se pudo leer el Excel: " + err.message, 4500); }
+    finally { setImportando(false); }
+  }
   useEnfocarAlEscribir(busca, !editando);
   useEffect(() => { if (!editando) busca.current?.focus(); }, [editando]);
 
@@ -83,6 +106,11 @@ export default function Productos() {
         <button className="btn primary" onClick={() => setEditando({})} aria-label="Nuevo producto">
           <PackagePlus size={18} /><span className="txt-largo">Nuevo producto</span><span className="txt-corto">Nuevo</span>
         </button>
+        <button className="btn" onClick={elegirExcel} disabled={importando} title="Cargar o actualizar productos desde un Excel">
+          {importando ? <span className="spin" /> : <FileSpreadsheet size={18} />}<span className="txt-largo">Cargar Excel</span>
+        </button>
+        <button className="btn icon" onClick={plantilla} aria-label="Descargar plantilla de Excel" title="Descargar plantilla de Excel"><FileDown size={18} /></button>
+        <input ref={archivoExcel} type="file" hidden accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={cargarExcel} />
       </div>
 
       {productos && (
@@ -114,13 +142,36 @@ export default function Productos() {
           <ul className="plist"><EsqueletoFilasProductos /></ul>
         ) : productos.length === 0 ? (
           <div className="empty"><div className="ico"><Package size={34} strokeWidth={1.5} /></div>
-            Aún no hay productos.<br />Haz clic en “Nuevo producto” o pasa el lector por un código para registrar el primero, con su categoría.</div>
+            <b>Empieza cargando los productos de la tienda</b>
+            <div className="inicio-vacio">
+              <div className="opcion"><b>1. Con un Excel</b><span className="sub">Descarga la plantilla, llénala con tus productos, precios y stock, y cárgala.</span>
+                <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                  <button className="btn" onClick={plantilla}><FileDown size={16} /> Plantilla</button>
+                  <button className="btn primary" onClick={elegirExcel}><FileSpreadsheet size={16} /> Cargar Excel</button>
+                </div></div>
+              <div className="opcion"><b>2. Uno por uno con el lector</b><span className="sub">Pasa el lector por el código de un producto y completa sus datos. También desde “Nuevo producto”.</span>
+                <button className="btn" onClick={() => setEditando({})}><PackagePlus size={16} /> Nuevo producto</button></div>
+            </div>
+          </div>
         ) : lista.length === 0 ? (
           <div className="empty">{q ? <>Nada coincide con “{q}”.</> : "No hay productos en esta categoría."}</div>
         ) : (
           <ul className="plist">{lista.map(fila)}</ul>
         )}
       </div>
+
+      {resultado && (
+        <Modal abierto onCerrar={() => setResultado(null)} titulo="Productos cargados desde Excel"
+          nota={`${resultado.nuevos} ${resultado.nuevos === 1 ? "producto nuevo" : "productos nuevos"} · ${resultado.actualizados} ${resultado.actualizados === 1 ? "actualizado" : "actualizados"}`}>
+          {resultado.errores.length > 0 ? (
+            <>
+              <p className="sub" style={{ marginBottom: 0 }}>Estas filas no se cargaron. Corrígelas en el Excel y vuelve a cargarlo (lo ya cargado no se duplica):</p>
+              <ul className="importar-res">{resultado.errores.map((x) => <li key={x}>{x}</li>)}</ul>
+            </>
+          ) : <p className="sub">Todo se cargó correctamente.</p>}
+          <div className="acts"><button className="btn primary" onClick={() => setResultado(null)}>Listo</button></div>
+        </Modal>
+      )}
 
       {editando && (
         <ProductoForm producto={editando} onCerrar={() => setEditando(null)}
