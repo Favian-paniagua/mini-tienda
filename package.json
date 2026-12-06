@@ -1,7 +1,7 @@
 {
   "name": "mini-tienda",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Sistema de ventas, inventario, compras y vencimientos para mini tienda (abarrotes, bebidas, cigarros) con lector de códigos USB",
   "scripts": {

@@ -479,3 +479,11 @@ nav.bottom .globo{position:absolute;top:-4px;left:calc(50% + 6px)}
 .inicio-vacio{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:14px;text-align:left}
 .inicio-vacio .opcion{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
 .inicio-vacio .opcion b{font-size:15px}
+
+/* Dashboard: periodo, rango de fechas y exportar */
+.dash-barra{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dash-barra .chips{margin:0}
+.dash-barra .dash-periodo{flex:1;min-width:160px}
+.dash-fechas{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dash-fechas label{font-size:13px;font-weight:600;color:var(--muted)}
+.dash-fechas input.f{min-height:38px;padding:6px 10px;width:auto}

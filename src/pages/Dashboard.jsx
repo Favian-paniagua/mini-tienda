@@ -4,9 +4,12 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { db } from "../db/database";
 import { anularVenta } from "../db/repositorio";
 import { dinero } from "../lib/formato";
-import { RANGOS, METODOS, periodo, entre, resumen, serie, masVendidos, porMetodo } from "../lib/estadisticas";
+import { RANGOS, METODOS, periodo, nombrePeriodo, archivoPeriodo, agrupacion, entre, resumen, serie, masVendidos, porMetodo } from "../lib/estadisticas";
+import { descargar } from "../lib/descargar";
+import { leerConfig } from "../lib/config";
+import { claveDia } from "../lib/formato";
 import { useAvisos } from "../components/Avisos";
-import { ArrowDown, ArrowUp, CalendarClock, CircleCheck, Printer, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarClock, CircleCheck, FileDown, Printer, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { stockBajo, stockPrincipal, textoStock, textoCantidad } from "../lib/unidades";
 import { lotesDe, estadoVence, textoDias } from "../lib/vencimientos";
@@ -34,8 +37,35 @@ function TooltipVentas({ active, payload }) {
 /** Resumen de ventas: totales, gráfico, más vendidos, formas de pago, stock bajo y últimas ventas. */
 export default function Dashboard() {
   const { avisar, confirmar } = useAvisos();
-  const [rango, setRango] = useState("7d");
-  const p = useMemo(() => periodo(rango), [rango]);
+  const [rango, setRango] = useState("semana");
+  // Rango de fechas personalizado (los dos días incluidos); por defecto, del 1 del mes a hoy
+  const [desde, setDesde] = useState(() => { const h = new Date(); return claveDia(new Date(h.getFullYear(), h.getMonth(), 1)); });
+  const [hasta, setHasta] = useState(() => claveDia(new Date()));
+  const p = useMemo(() => periodo(rango, { desde, hasta }), [rango, desde, hasta]);
+  const modo = agrupacion(rango, p);
+  const hoyClave = claveDia(new Date());
+
+  const [exportando, setExportando] = useState(false);
+  async function exportarPdf() {
+    setExportando(true);
+    try {
+      const { generarPdfPeriodo } = await import("../lib/reportePeriodo");
+      const [a, b] = [p.inicio.getTime(), p.fin.getTime()];
+      const [cierres, comprasP, bajas] = await Promise.all([
+        db.cierres.where("ts").between(a, b, true, false).sortBy("ts"),
+        db.compras.where("ts").between(a, b, true, false).sortBy("ts"),
+        db.bajas.where("ts").between(a, b, true, false).sortBy("ts"),
+      ]);
+      const titulo = nombrePeriodo(rango, p);
+      const negocio = leerConfig().negocio || "Mi Tienda";
+      const prefijo = negocio.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mi-tienda";
+      descargar(`${prefijo}-ventas-${archivoPeriodo(rango, p)}.pdf`,
+        await generarPdfPeriodo({ rango, p, titulo, ventas, compras: comprasP, bajas, cierres, nombreNegocio: negocio }));
+      avisar("PDF descargado: " + titulo);
+    } catch (e) {
+      avisar("No se pudo crear el PDF: " + e.message, 4500);
+    } finally { setExportando(false); }
+  }
 
   // Se cargan el periodo actual y el anterior (para comparar)
   const ventas = useLiveQuery(() => db.ventas.where("ts").aboveOrEqual(p.inicioPrev.getTime()).toArray(), [p.inicioPrev.getTime()], null);
@@ -81,10 +111,24 @@ export default function Dashboard() {
 
   return (
     <section className="view on">
-      <div className="chips" role="tablist" aria-label="Periodo">
-        {RANGOS.map((r) => (
-          <button key={r.id} role="tab" aria-selected={rango === r.id} className={"chip" + (rango === r.id ? " on" : "")} onClick={() => setRango(r.id)}>{r.nombre}</button>
-        ))}
+      <div className="dash-barra">
+        <div className="chips" role="tablist" aria-label="Periodo">
+          {RANGOS.map((r) => (
+            <button key={r.id} role="tab" aria-selected={rango === r.id} className={"chip" + (rango === r.id ? " on" : "")} onClick={() => setRango(r.id)}>{r.nombre}</button>
+          ))}
+        </div>
+        {rango === "rango" && (
+          <div className="dash-fechas">
+            <label htmlFor="d_desde">Desde</label>
+            <input id="d_desde" className="f num" type="date" value={desde} max={hasta || hoyClave} onChange={(e) => e.target.value && setDesde(e.target.value)} />
+            <label htmlFor="d_hasta">Hasta</label>
+            <input id="d_hasta" className="f num" type="date" value={hasta} min={desde} max={hoyClave} onChange={(e) => e.target.value && setHasta(e.target.value)} />
+          </div>
+        )}
+        <span className="sub dash-periodo">{nombrePeriodo(rango, p)}</span>
+        <button className="btn" onClick={exportarPdf} disabled={exportando}>
+          {exportando ? <span className="spin" /> : <FileDown size={18} />} Exportar PDF
+        </button>
       </div>
 
       <div className="kpis mt">
@@ -97,7 +141,7 @@ export default function Dashboard() {
 
       <div className="dgrid mt">
         <div className="card pad">
-          <h2>{rango === "hoy" ? "Ventas por hora (hoy)" : "Ventas por día"} <span className="sub" style={{ fontWeight: 400 }}>en Bs</span></h2>
+          <h2>{modo === "hora" ? "Ventas por hora" : modo === "mes" ? "Ventas por mes" : "Ventas por día"} <span className="sub" style={{ fontWeight: 400 }}>en Bs</span></h2>
           <div className="chart-wrap">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={datos.serie} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
@@ -113,7 +157,7 @@ export default function Dashboard() {
           <details className="tbl">
             <summary>Ver como tabla</summary>
             <table>
-              <thead><tr><th>{rango === "hoy" ? "Hora" : "Día"}</th><th>Ventas</th></tr></thead>
+              <thead><tr><th>{modo === "hora" ? "Hora" : modo === "mes" ? "Mes" : "Día"}</th><th>Ventas</th></tr></thead>
               <tbody>{datos.serie.map((s) => <tr key={s.detalle}><td>{s.detalle}</td><td className="num">{dinero(s.total)}</td></tr>)}</tbody>
             </table>
           </details>
@@ -185,7 +229,7 @@ export default function Dashboard() {
           <ul className="slist">
             {datos.recientes.length ? datos.recientes.map((v) => {
               const d = new Date(v.ts);
-              const cuando = rango === "hoy"
+              const cuando = modo === "hora"
                 ? d.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })
                 : d.toLocaleString("es-BO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
               return (

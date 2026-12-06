@@ -44,15 +44,15 @@ export function productosVendidos(ventas) {
 /* ---------- PDF ---------- */
 
 // Texto compatible con las fuentes estándar del PDF
-const limpiar = (t) => String(t ?? "").replace(/[  ]/g, " ").replace(/[–—]/g, "-").replace(/[^\x20-\xff\n]/g, "");
-const bs = (n) => limpiar("Bs " + r2(n).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-const entero = (n) => limpiar(Number(n || 0).toLocaleString("es-BO"));
+export const limpiar = (t) => String(t ?? "").replace(/[  ]/g, " ").replace(/[–—]/g, "-").replace(/[^\x20-\xff\n]/g, "");
+export const bs = (n) => limpiar("Bs " + r2(n).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+export const entero = (n) => limpiar(Number(n || 0).toLocaleString("es-BO"));
 const hora = (ts) => limpiar(new Date(ts).toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 
-const AZUL = [42, 120, 214];
-const TINTA = [11, 11, 11];
-const GRIS = [100, 99, 95];
-const FONDO = [244, 243, 239];
+export const AZUL = [15, 138, 95];   // color principal de la tienda (verde)
+export const TINTA = [11, 11, 11];
+export const GRIS = [100, 99, 95];
+export const FONDO = [244, 243, 239];
 
 export async function generarPdfCierre({ ventas, cierre, nombreNegocio = "Mi Tienda" }) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
@@ -113,7 +113,7 @@ export async function generarPdfCierre({ ventas, cierre, nombreNegocio = "Mi Tie
     margin: { left: M, right: M, bottom: 18 },
     styles: { font: "helvetica", fontSize: 9, cellPadding: 2.2, textColor: TINTA, lineColor: [226, 224, 217], lineWidth: 0.2 },
     headStyles: { fillColor: AZUL, textColor: 255, fontStyle: "bold" },
-    footStyles: { fillColor: [232, 238, 249], textColor: TINTA, fontStyle: "bold" },
+    footStyles: { fillColor: [220, 241, 231], textColor: TINTA, fontStyle: "bold" },
     alternateRowStyles: { fillColor: [250, 250, 248] },
   };
   const seguir = () => { y = doc.lastAutoTable.finalY + 10; };
