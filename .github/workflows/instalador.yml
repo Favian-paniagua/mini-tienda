@@ -25,13 +25,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Si se ejecutó a mano (sin etiqueta), crea la etiqueta vX.Y.Z de package.json para la publicación
-      - name: Etiqueta de la versión
+      # Crea antes la publicación vX.Y.Z (y su etiqueta, si se ejecutó a mano) para que
+      # el instalador y sus archivos se suban todos a la misma publicación
+      - name: Publicación de la versión
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V="v$(node -p "require('./package.json').version")"
-          if ! git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
-            git tag "$V" && git push origin "$V"
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/$V" >/dev/null 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$V" -f target_commitish="$GITHUB_SHA" -f name="$V" >/dev/null
           fi
       - run: npm run publicar
         env:
